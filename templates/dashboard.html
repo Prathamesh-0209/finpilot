@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | FinPilot{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Hello, {{ current_user.name }}</h1><p>Your money and tasks at a glance.</p></div><a class="button primary" href="{{ url_for('transactions') }}#add-transaction">+ Add transaction</a></div>
+<section class="quick-actions" aria-label="Quick actions">
+  <a class="quick-action" href="{{ url_for('transactions') }}#add-transaction"><strong>Add transaction</strong><span>Record income or an expense</span></a>
+  <a class="quick-action" href="{{ url_for('tasks') }}"><strong>Add task</strong><span>Plan your next priority</span></a>
+  <a class="quick-action" href="{{ url_for('budget') }}"><strong>Manage budget</strong><span>Review this month's plan</span></a>
+</section>
+<section class="stats-grid">
+  <article class="stat-card"><span>All-time balance</span><strong>₹{{ '%.2f'|format(balance) }}</strong></article>
+  <article class="stat-card income"><span>All-time income</span><strong>₹{{ '%.2f'|format(income) }}</strong></article>
+  <article class="stat-card expense"><span>All-time expenses</span><strong>₹{{ '%.2f'|format(expenses) }}</strong></article>
+  <article class="stat-card"><span>Pending tasks</span><strong>{{ pending_tasks|length }}</strong></article>
+</section>
+<section class="two-column">
+  <article class="panel"><div class="panel-heading"><h2>This month's budget</h2><a href="{{ url_for('budget') }}">Manage</a></div>
+    {% if budget %}<p class="big-number">₹{{ '%.2f'|format(monthly_expenses) }} <span>spent of ₹{{ '%.2f'|format(budget.amount) }}</span></p>
+    <div class="progress"><div style="width: {{ [100, (monthly_expenses / budget.amount * 100)|round]|min }}%"></div></div>
+    <p class="muted">₹{{ '%.2f'|format(budget.amount - monthly_expenses) }} remaining</p>
+    {% else %}<p>No budget set for this month.</p><a class="button secondary" href="{{ url_for('budget') }}">Set budget</a>{% endif %}
+  </article>
+  <article class="panel"><div class="panel-heading"><h2>Upcoming tasks</h2><a href="{{ url_for('tasks') }}">View all</a></div>
+    {% for task in pending_tasks[:4] %}<div class="task-row"><span>{{ task.title }}</span><small>{{ task.due_date.strftime('%d %b') if task.due_date else 'No due date' }}</small></div>{% else %}<p>No pending tasks. Nice work!</p>{% endfor %}
+  </article>
+</section>
+<section class="two-column">
+  <article class="panel"><div class="panel-heading"><h2>Recent transactions</h2><a href="{{ url_for('transactions') }}">View all</a></div>
+    {% for item in recent_transactions %}<div class="transaction-row"><div><strong>{{ item.category }}</strong><small>{{ item.transaction_date.strftime('%d %b %Y') }}{% if item.description %} · {{ item.description }}{% endif %}</small></div><span class="{{ item.type }}">{{ '+' if item.type == 'income' else '-' }}₹{{ '%.2f'|format(item.amount) }}</span></div>{% else %}<p>No transactions yet.</p>{% endfor %}
+  </article>
+  <article class="panel"><h2>Expense categories this month</h2>
+    {% if category_rows %}<div class="chart-wrap"><canvas id="expenseCategoryChart" aria-label="This month's expenses by category" role="img"></canvas></div>
+    {% else %}<p>No expenses this month.</p>{% endif %}
+  </article>
+</section>
+{% endblock %}
+{% block page_scripts %}
+{% if category_rows %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+  const categoryLabels = {{ category_labels | tojson }};
+  const categoryAmounts = {{ category_amounts | tojson }};
+  new Chart(document.getElementById('expenseCategoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: categoryLabels,
+      datasets: [{
+        data: categoryAmounts,
+        backgroundColor: ['#3d66e8', '#16865d', '#f1a208', '#d84a5c', '#7758d8', '#2789b8'],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: (context) => `${context.label}: ₹${context.raw.toFixed(2)}` } }
+      }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

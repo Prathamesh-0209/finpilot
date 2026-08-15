@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Transactions | FinPilot{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Transactions</h1><p>Record every income and expense.</p></div></div>
+<section class="panel" id="add-transaction"><h2>Add transaction</h2><form method="post" class="form-grid transaction-form">
+  <label>Type<select name="type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+  <label>Amount<input type="number" name="amount" min="0.01" step="0.01" required></label>
+  <label>Category<input type="text" name="category" placeholder="e.g. Food" required></label>
+  <label>Date<input type="date" name="transaction_date" value="{{ today }}" required></label>
+  <label class="wide">Description (optional)<input type="text" name="description"></label>
+  <button class="button primary">Save transaction</button>
+</form></section>
+<section class="panel"><div class="panel-heading"><h2>All transactions</h2><a href="{{ url_for('transactions') }}">Clear filters</a></div>
+  <form method="get" class="form-grid filter-form">
+    <label>Type<select name="type"><option value="">All types</option><option value="income" {% if filters.type == 'income' %}selected{% endif %}>Income</option><option value="expense" {% if filters.type == 'expense' %}selected{% endif %}>Expense</option></select></label>
+    <label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+    <label>From date<input type="date" name="start_date" value="{{ filters.start_date }}"></label>
+    <label>To date<input type="date" name="end_date" value="{{ filters.end_date }}"></label>
+    <button class="button secondary">Apply filters</button>
+  </form>
+  <p class="muted filter-result">Showing {{ transactions|length }} transaction{{ '' if transactions|length == 1 else 's' }}.</p>
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th></th></tr></thead><tbody>
+{% for item in transactions %}<tr><td>{{ item.transaction_date.strftime('%d %b %Y') }}</td><td><span class="badge {{ item.type }}">{{ item.type }}</span></td><td>{{ item.category }}</td><td>{{ item.description or '—' }}</td><td class="{{ item.type }}">{{ '+' if item.type == 'income' else '-' }}₹{{ '%.2f'|format(item.amount) }}</td><td class="actions"><a href="{{ url_for('edit_transaction', transaction_id=item.id) }}">Edit</a><form method="post" action="{{ url_for('delete_transaction', transaction_id=item.id) }}" onsubmit="return confirm('Delete this transaction?')"><button class="delete-button">Delete</button></form></td></tr>{% else %}<tr><td colspan="6">No transactions recorded yet.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Tasks | FinPilot{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div><h1>Tasks</h1><p>Plan your work and track progress.</p></div>
+</div>
+
+<section class="panel pomodoro-panel" id="pomodoro-timer">
+  <div class="panel-heading">
+    <div><h2>Pomodoro timer</h2><p class="timer-description">Focus in intervals, then take intentional breaks.</p></div>
+    <span class="timer-mode" id="timerMode">Focus session</span>
+  </div>
+  <div class="pomodoro-layout">
+    <div class="timer-display" aria-live="polite"><strong id="timerDisplay">25:00</strong><span id="timerStatus">Ready to focus</span></div>
+    <div class="pomodoro-settings">
+      <label>Focus (minutes)<input id="focusMinutes" type="number" min="1" max="120" value="25"></label>
+      <label>Short break (minutes)<input id="shortBreakMinutes" type="number" min="1" max="60" value="5"></label>
+      <label>Long break (minutes)<input id="longBreakMinutes" type="number" min="1" max="60" value="15"></label>
+      <label>Task (optional)<select id="pomodoroTask"><option value="">Choose a task</option>{% for task in tasks if task.status == 'Pending' %}<option value="{{ task.id }}">{{ task.title }}</option>{% endfor %}</select></label>
+      <label>Music volume <span id="musicVolumeValue">80%</span><input id="musicVolume" type="range" min="0" max="100" value="80"></label>
+      <button class="button secondary music-preview" id="previewMusic" type="button">Preview default music</button>
+    </div>
+  </div>
+  <div class="timer-actions"><button class="button primary" id="timerStart" type="button">Start</button><button class="button secondary" id="timerReset" type="button">Reset</button><button class="button secondary" id="timerSkip" type="button">Skip session</button><span class="pomodoro-count"><strong id="pomodoroCount">0</strong> focus sessions completed</span></div>
+</section>
+<audio id="completionAudio" preload="auto" src="{{ url_for('static', filename='audio/pomodoro-complete.mp3') }}"></audio>
+
+<section class="panel">
+  <h2>Add task</h2>
+  <form method="post" class="form-grid task-form">
+    <label class="wide">Task title<input type="text" name="title" required></label>
+    <label>Due date<input type="date" name="due_date" value="{{ today }}"></label>
+    <label>Priority<select name="priority"><option>Low</option><option selected>Medium</option><option>High</option></select></label>
+    <button class="button primary">Add task</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>My tasks</h2>
+  <div class="task-list">
+    {% for task in tasks %}
+    <article class="task-item {% if task.status == 'Completed' %}completed{% endif %}" data-task-id="{{ task.id }}">
+      <button class="task-toggle" aria-label="Toggle task" data-url="{{ url_for('toggle_task', task_id=task.id) }}">{{ '&check;' if task.status == 'Completed' else '' }}</button>
+      <div class="task-content"><strong>{{ task.title }}</strong><small>Due: {{ task.due_date.strftime('%d %b %Y') if task.due_date else 'No due date' }} &middot; <span class="priority {{ task.priority|lower }}">{{ task.priority }}</span></small></div>
+      <a class="edit-link" href="{{ url_for('edit_task', task_id=task.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('delete_task', task_id=task.id) }}" onsubmit="return confirm('Delete this task?')"><button class="delete-button">Delete</button></form>
+    </article>
+    {% else %}<p>No tasks yet. Add one above.</p>{% endfor %}
+  </div>
+</section>
+{% endblock %}
