@@ -50,10 +50,3 @@ Open `http://127.0.0.1:5000` in your browser.
 
 Render supplies a public URL. Every future GitHub push triggers a new deployment.
 
-## Interview notes
-
-- **SQLAlchemy ORM** maps Python classes in `models.py` to PostgreSQL tables.
-- The `user_id` foreign key makes each transaction, task, and budget belong to exactly one user.
-- `login_required` is a decorator that protects routes from unauthenticated users.
-- Passwords are never saved as plain text: Werkzeug stores a secure hash instead.
-- The task toggle uses `fetch()` to send a background POST request, then updates the page without a reload.
