@@ -12,6 +12,7 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
+    email_verified = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     transactions = db.relationship("Transaction", backref="user", lazy=True, cascade="all, delete-orphan")
@@ -26,7 +27,7 @@ class User(db.Model):
 
 
 class Transaction(db.Model):
-    __tablename__ = "transactions"
+    __tablename__ = "transactions"  
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)

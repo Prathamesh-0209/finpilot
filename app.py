@@ -6,14 +6,16 @@ from functools import wraps
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from flask_migrate import Migrate
 from sqlalchemy import func
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from config import Config
 from models import Budget, Task, Transaction, User, db
+from services.email_service import send_verification_email, send_welcome_email
 
 app = Flask(__name__)
 app.config.from_object(Config)
 db.init_app(app)
-migrate = Migrate(app, db)
+migrate = Migrate(app, db)  
 
 
 def login_required(view):
@@ -39,6 +41,20 @@ def parse_amount(value):
     if amount <= 0:
         raise ValueError
     return amount
+
+
+def verification_serializer():
+    return URLSafeTimedSerializer(app.config["SECRET_KEY"])
+
+
+def create_verification_token(user):
+    return verification_serializer().dumps({"user_id": user.id, "email": user.email}, salt="email-verification")
+
+
+def send_user_verification_email(user):
+    token = create_verification_token(user)
+    verification_url = url_for("verify_email", token=token, _external=True)
+    return send_verification_email(user, verification_url)
 
 
 @app.context_processor
@@ -68,7 +84,10 @@ def register():
             user.set_password(password)
             db.session.add(user)
             db.session.commit()
-            flash("Account created. You can now log in.", "success")
+            if send_user_verification_email(user):
+                flash("Account created. Check your inbox to verify your email address.", "success")
+            else:
+                flash("Account created, but we could not send a verification email yet. You can resend it from the login page.", "error")
             return redirect(url_for("login"))
     return render_template("auth/register.html")
 
@@ -88,6 +107,42 @@ def login():
             return redirect(url_for("dashboard"))
         flash("Incorrect email or password.", "error")
     return render_template("auth/login.html")
+
+
+@app.get("/verify-email/<token>")
+def verify_email(token):
+    try:
+        data = verification_serializer().loads(token, salt="email-verification", max_age=60 * 60 * 24)
+    except SignatureExpired:
+        flash("That verification link has expired. Request a new one below.", "error")
+        return redirect(url_for("login"))
+    except BadSignature:
+        flash("That verification link is invalid.", "error")
+        return redirect(url_for("login"))
+
+    user = db.session.get(User, data.get("user_id"))
+    if not user or user.email != data.get("email"):
+        flash("That verification link is invalid.", "error")
+        return redirect(url_for("login"))
+    if user.email_verified:
+        flash("Your email address was already verified.", "success")
+        return redirect(url_for("login"))
+
+    user.email_verified = True
+    db.session.commit()
+    send_welcome_email(user)
+    flash("Email verified successfully. Welcome to FinPilot!", "success")
+    return redirect(url_for("login"))
+
+
+@app.post("/resend-verification")
+def resend_verification():
+    email = request.form.get("email", "").strip().lower()
+    user = User.query.filter_by(email=email).first()
+    if user and not user.email_verified:
+        send_user_verification_email(user)
+    flash("If that account exists and is not verified, a new verification email has been sent.", "success")
+    return redirect(url_for("login"))
 
 
 @app.post("/logout")

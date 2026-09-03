@@ -7,6 +7,7 @@
     <label>Password<input type="password" name="password" required></label>
     <button class="button primary">Log in</button>
   </form>
+  <details class="resend-verification"><summary>Didn't receive a verification email?</summary><form method="post" action="{{ url_for('resend_verification') }}" class="resend-form"><label>Email<input type="email" name="email" required></label><button class="button secondary">Resend verification</button></form></details>
   <p class="muted">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
 </section>
 {% endblock %}

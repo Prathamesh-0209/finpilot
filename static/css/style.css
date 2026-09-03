@@ -45,3 +45,9 @@
   .timer-display strong { font-size:2.65rem; }
   .pomodoro-count { width:100%; margin-left:0; }
 }
+
+.flash.warning { background:#fff3d7; color:#805900; }
+.resend-verification { color:var(--muted); font-size:.9rem; margin-top:1.2rem; }
+.resend-verification summary { cursor:pointer; }
+.resend-form { display:grid; gap:.75rem; margin-top:.8rem; }
+.resend-form .button { width:max-content; }

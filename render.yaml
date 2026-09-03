@@ -10,3 +10,9 @@ services:
         generateValue: true
       - key: DATABASE_URL
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_SENDER_EMAIL
+        sync: false
+      - key: MAIL_SENDER_NAME
+        value: FinPilot
